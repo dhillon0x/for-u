@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>For You</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #050507;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas#scene { display: block; width: 100vw; height: 100vh; }
+
+    /* Start Overlay */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1a0812 0%, #050507 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 30;
+      transition: opacity 0.8s ease;
+    }
+    #overlay h1 {
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 28px;
+      color: #ffd6e5;
+      margin-bottom: 12px;
+    }
+    #overlay p {
+      color: #a89ca2;
+      font-size: 15px;
+      max-width: 320px;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    #startBtn {
+      background: linear-gradient(135deg, #ff4d88, #c9184a);
+      border: none;
+      color: #fff;
+      padding: 14px 34px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(255, 77, 136, 0.35);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1.5px; }
+    .count { font-size: 24px; font-weight: bold; margin-bottom: 10px; color: #f5f5f5; font-family: monospace; }
+    .sub { font-size: 13px; color: #888; font-weight: normal; }
+
+    /* Prompt Pill */
+    #gestureHint {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 77, 136, 0.14);
+      border: 1px solid rgba(255, 143, 179, 0.3);
+      color: #ffb3cc;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 15;
+      backdrop-filter: blur(6px);
+      transition: all 0.4s ease;
+    }
+
+    /* Mini Webcam Preview */
+    #camBox {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      width: 110px;
+      height: 145px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 143, 179, 0.35);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      z-index: 15;
+      background: #0d0d12;
+      display: none;
+    }
+    #webcam {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1); /* Mirror front camera */
+    }
+
+    /* Closing Quote */
+    #quote {
+      position: fixed;
+      bottom: 52px;
+      width: 100%;
+      text-align: center;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 19px;
+      color: rgba(255, 225, 235, 0.95);
+      opacity: 0;
+      transition: opacity 2s ease;
+      pointer-events: none;
+      padding: 0 24px;
+      text-shadow: 0 2px 12px rgba(255, 77, 136, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="overlay">
+    <h1>A Little Something For You</h1>
+    <p>Allow camera access and make a <b>finger heart 🫰</b> (pinch thumb & index finger) or a <b>two-hand heart 🫶</b> to bloom it.</p>
+    <button id="startBtn">Open</button>
+  </div>
+
+  <div id="hud">
+    <div class="label">sentences</div>
+    <div class="count"><span id="sentenceCount">0</span> <span class="sub">/ 22,186</span></div>
+    <div class="label">languages</div>
+    <div class="count"><span id="langCount">0</span> <span class="sub">/ 117</span></div>
+  </div>
+
+  <div id="gestureHint">Show a heart 🫰 to bloom</div>
+
+  <div id="camBox">
+    <video id="webcam" autoplay playsinline muted></video>
+  </div>
+
+  <div id="quote">
+    “Love has no language,<br />yet every language knows how to express it.”
+  </div>
+
+  <!-- Three.js + OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- MediaPipe Hands -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <script>
+    // 1. PHRASES (Includes Punjabi, Hindi & global languages)
+    const phrases = [
+      "I love you", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "मैं तुमसे प्यार करता हूँ",
+      "Je t'aime", "Te amo", "Ich liebe dich", "Ti amo", "사랑해",
+      "愛してる", "我爱你", "أحبك", "Eu te amo", "Я тебя люблю",
+      "Seni seviyorum", "Ik hou van jou", "Jag älskar dig", "Σ'αγαπώ",
+      "Kocham Cię", "আমি তোমাকে ভালোবাসি", "Mahal kita", "Anh yêu em",
+      "Nakupenda", "Te iubesc", "Szeretlek", "Jeg elsker deg"
+    ];
+
+    function createTextTexture(bgColor, textColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 2048;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 24px sans-serif';
+      let y = 28, i = 0;
+      while (y < canvas.height) {
+        let x = -((i * 53) % 140);
+        while (x < canvas.width) {
+          const word = phrases[i % phrases.length];
+          ctx.fillText(word, x, y);
+          x += ctx.measureText(word).width + 20;
+          i++;
+        }
+        y += 30;
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    // 2. THREE.JS SCENE
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050507, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 4.2, 11.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.domElement.id = 'scene';
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 1.0, 0);
+
+    const roseGroup = new THREE.Group();
+    scene.add(roseGroup);
+
+    const petalMat = new THREE.MeshBasicMaterial({
+      map: createTextTexture('#3d0c1e', '#ff8fb3'),
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const petals = [];
+    const totalLayers = 28;
+    for (let i = 0; i < totalLayers; i++) {
+      const t = i / totalLayers;
+      const geo = new THREE.SphereGeometry(1, 32, 24, 0, Math.PI * (0.65 + t * 0.4), 0, Math.PI * (0.45 + t * 0.35));
+      const pos = geo.attributes.position;
+      for (let v = 0; v < pos.count; v++) {
+        let x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+        const curl = Math.sin(y * Math.PI) * 0.35 * t;
+        pos.setXYZ(v, x * (0.8 + t * 2.4), y * (1.6 + t * 0.8), z * (0.8 + t * 2.4) + curl);
+      }
+      geo.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geo, petalMat);
+      mesh.rotation.y = i * 2.39996;
+      mesh.rotation.x = 0.15 + t * 0.85;
+      mesh.position.y = 1.6 - t * 0.35;
+      mesh.scale.setScalar(0.01);
+      roseGroup.add(mesh);
+      petals.push({ mesh, targetScale: 0.55 + t * 0.65, delay: t * 0.6 });
+    }
+
+    // Stem
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.4, 0),
+      new THREE.Vector3(-0.15, 0, 0.1),
+      new THREE.Vector3(0.1, -1.8, -0.05),
+      new THREE.Vector3(0, -3.6, 0)
+    ]);
+    const stem = new THREE.Mesh(
+      new THREE.TubeGeometry(stemCurve, 32, 0.14, 16, false),
+      new THREE.MeshBasicMaterial({ map: createTextTexture('#072918', '#52ffa8') })
+    );
+    stem.scale.setScalar(0.01);
+    roseGroup.add(stem);
+
+    // Floating Word Particles
+    const particles = [];
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = 256; sCanvas.height = 64;
+    const sCtx = sCanvas.getContext('2d');
+    sCtx.fillStyle = '#ff9ec2';
+    sCtx.font = 'bold 28px sans-serif';
+    sCtx.textAlign = 'center';
+    sCtx.fillText('I love you', 128, 40);
+    const spriteTex = new THREE.CanvasTexture(sCanvas);
+
+    for (let i = 0; i < 420; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex, transparent: true, opacity: 0.75 }));
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 4.5 + Math.random() * 8.5;
+      sprite.position.set(Math.cos(angle) * radius, (Math.random() - 0.3) * 6, Math.sin(angle) * radius);
+      sprite.scale.set(1.4, 0.35, 1);
+      scene.add(sprite);
+      particles.push({ sprite, speed: 0.02 + Math.random() * 0.03 });
+    }
+
+    // 3. HAND SIGNAL DETECTION (Finger Heart OR Two-Hand Heart)
+    let bloomProgress = 0;
+    let isHeartDetected = false;
+    let manualHold = false;
+    const hintEl = document.getElementById('gestureHint');
+
+    function detectHeartGesture(landmarksList) {
+      if (!landmarksList || landmarksList.length === 0) return false;
+
+      // Check 1: Single-hand Finger Heart (thumb tip #4 & index tip #8 pinched close while middle/ring/pinky stay curled)
+      for (const lm of landmarksList) {
+        const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+        const handScale = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
+        const middleCurled = lm[12].y > lm[10].y;
+        const ringCurled = lm[16].y > lm[14].y;
+        if (pinchDist < handScale * 0.35 && middleCurled && ringCurled) {
+          return true;
+        }
+      }
+
+      // Check 2: Two-hand Heart (both index tips #8 close AND both thumb tips #4 close)
+      if (landmarksList.length === 2) {
+        const [h1, h2] = landmarksList;
+        const indexDist = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
+        const thumbDist = Math.hypot(h1[4].x - h2[4].x, h1[4].y - h2[4].y);
+        if (indexDist < 0.12 && thumbDist < 0.12) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // 4. CAMERA & MEDIAPIPE SETUP
+    const videoEl = document.getElementById('webcam');
+    const camBox = document.getElementById('camBox');
+    const overlay = document.getElementById('overlay');
+
+    document.getElementById('startBtn').addEventListener('click', async () => {
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.remove(), 800);
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: 320, height: 240 },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        camBox.style.display = 'block';
+
+        const hands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 0, // Fast on mobile phones
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.6
+        });
+
+        hands.onResults((results) => {
+          isHeartDetected = detectHeartGesture(results.multiHandLandmarks);
+          if (bloomProgress >= 1) {
+            hintEl.textContent = "❤️ Bloomed for you";
+          } else if (isHeartDetected) {
+            hintEl.textContent = "Heart detected! Keep holding 🫰";
+          } else {
+            hintEl.textContent = "Show a heart 🫰 to bloom";
+          }
+        });
+
+        async function processVideo() {
+          if (videoEl.readyState >= 2) {
+            await hands.send({ image: videoEl });
+          }
+          requestAnimationFrame(processVideo);
+        }
+        processVideo();
+      } catch (err) {
+        // Fallback if camera permission is denied or unavailable
+        hintEl.textContent = "Tap & hold screen to bloom ❤️";
+      }
+    });
+
+    // Touch / Mouse hold fallback
+    window.addEventListener('pointerdown', (e) => { if (e.target.id !== 'startBtn') manualHold = true; });
+    window.addEventListener('pointerup', () => { manualHold = false; });
+
+    // 5. ANIMATION LOOP
+    const sentenceEl = document.getElementById('sentenceCount');
+    const langEl = document.getElementById('langCount');
+    const quoteEl = document.getElementById('quote');
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Advance bloom while heart gesture is held (locks open once 100% bloomed)
+      if ((isHeartDetected || manualHold) && bloomProgress < 1) {
+        bloomProgress = Math.min(1, bloomProgress + 0.0055);
+      }
+
+      sentenceEl.textContent = Math.floor(bloomProgress * 22186).toLocaleString();
+      langEl.textContent = Math.floor(Math.min(bloomProgress * 2.5, 1) * 117);
+
+      petals.forEach(p => {
+        const localP = Math.max(0, Math.min((bloomProgress - p.delay * 0.5) / 0.6, 1));
+        const ease = 1 - Math.pow(1 - localP, 3);
+        p.mesh.scale.setScalar(Math.max(0.01, p.targetScale * ease));
+      });
+      stem.scale.setScalar(Math.max(0.01, bloomProgress));
+
+      particles.forEach(pt => {
+        if (bloomProgress < 0.96) {
+          const pull = (isHeartDetected || manualHold) ? pt.speed * 2.2 : pt.speed * 0.15;
+          if (isHeartDetected || manualHold) {
+            pt.sprite.position.lerp(new THREE.Vector3(0, 1.4, 0), pull);
+            if (pt.sprite.position.length() < 1.2) {
+              const a = Math.random() * Math.PI * 2;
+              pt.sprite.position.set(Math.cos(a) * 8.5, (Math.random() - 0.2) * 5, Math.sin(a) * 8.5);
+            }
+          } else {
+            // Gentle idle orbit before heart gesture is shown
+            pt.sprite.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.003);
+          }
+        } else {
+          pt.sprite.material.opacity *= 0.94;
+        }
+      });
+
+      if (bloomProgress >= 1) {
+        quoteEl.style.opacity = 1;
+      }
+
+      roseGroup.rotation.y += 0.004;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
