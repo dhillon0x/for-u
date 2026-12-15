@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portrait Reveal Effect</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #06080f;
+      color: #dcebf5;
+      font-family: Georgia, "Times New Roman", serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .canvas-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      max-width: 720px;
+      padding: 16px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      max-height: 85vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+      background: #06080f;
+    }
+    .controls {
+      margin-top: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 10;
+    }
+    button, label.upload-btn {
+      background: rgba(25, 45, 65, 0.75);
+      border: 1px solid rgba(100, 220, 210, 0.4);
+      color: #d8f3f0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover, label.upload-btn:hover {
+      background: rgba(45, 135, 235, 0.35);
+      border-color: #78f0e6;
+      box-shadow: 0 0 12px rgba(120, 240, 230, 0.35);
+    }
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas-wrapper">
+    <canvas id="canvas" width="800" height="900"></canvas>
+  </div>
+
+  <div class="controls">
+    <button id="replayBtn">↻ Replay</button>
+    <label class="upload-btn">
+      Change Photo
+      <input type="file" id="imageInput" accept="image/*" />
+    </label>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURATION (Edit text & timings here)
+    // ==========================================
+    const DEFAULT_IMAGE = "portrait.jpg"; // Put portrait.jpg in the same GitHub folder!
+    const LINE_1 = "They Called It A Punishment.";
+    const LINE_2 = "She Called It Armor.";
+
+    const SKETCH_DURATION = 5.5; // seconds
+    const FILL_DURATION = 3.5;   // seconds
+    const TEXT_DELAY = 0.5;      // seconds
+    const TYPE_SPEED = 0.06;     // seconds per character
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    let edgePoints = [];
+    let fillCanvas = document.createElement("canvas");
+    let sketchCanvas = document.createElement("canvas");
+    sketchCanvas.width = W;
+    sketchCanvas.height = H;
+    let sketchCtx = sketchCanvas.getContext("2d");
+
+    let imgW = 0, imgH = 0, offX = 0, offY = 0;
+    let drawnCount = 0;
+    let startTime = null;
+    let animId = null;
+
+    // Load default image on startup
+    window.addEventListener("load", () => {
+      loadImageFromSrc(DEFAULT_IMAGE);
+    });
+
+    // Replay button
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      resetAnimation();
+    });
+
+    // Custom image upload
+    document.getElementById("imageInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => loadImageFromSrc(ev.target.result);
+      reader.readAsDataURL(file);
+    });
+
+    function loadImageFromSrc(src) {
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+      img.onload = () => {
+        processPortrait(img);
+        resetAnimation();
+      };
+      img.onerror = () => {
+        // Draw prompt if portrait.jpg isn't uploaded yet
+        ctx.fillStyle = "#06080f";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#8fd3e8";
+        ctx.font = "italic 24px Georgia";
+        ctx.textAlign = "center";
+        ctx.fillText("Upload 'portrait.jpg' to your repo or click 'Change Photo' below", W / 2, H / 2);
+      };
+      img.src = src;
+    }
+
+    function processPortrait(img) {
+      // Scale image to fit nicely inside 800x900
+      const scale = Math.min((W * 0.78) / img.width, (H * 0.72) / img.height);
+      imgW = Math.floor(img.width * scale);
+      imgH = Math.floor(img.height * scale);
+      offX = Math.floor((W - imgW) / 2);
+      offY = Math.floor((H - imgH) / 2) + 55;
+
+      // Offscreen canvas to read pixel data
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = imgW;
+      tempCanvas.height = imgH;
+      const tCtx = tempCanvas.getContext("2d");
+      tCtx.drawImage(img, 0, 0, imgW, imgH);
+
+      const imgData = tCtx.getImageData(0, 0, imgW, imgH);
+      const data = imgData.data;
+
+      // 1. Grayscale & Light Box Blur (reduces background noise)
+      const gray = new Float32Array(imgW * imgH);
+      for (let i = 0; i < imgW * imgH; i++) {
+        const idx = i * 4;
+        gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      }
+
+      const blurred = new Float32Array(imgW * imgH);
+      for (let y = 1; y < imgH - 1; y++) {
+        for (let x = 1; x < imgW - 1; x++) {
+          let sum = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            for (let kx = -1; kx <= 1; kx++) {
+              sum += gray[(y + ky) * imgW + (x + kx)];
+            }
+          }
+          blurred[y * imgW + x] = sum / 9.0;
+        }
+      }
+
+      // 2. Sobel Edge Detection + Teal/Blue Duotone Fill Layer
+      fillCanvas.width = imgW;
+      fillCanvas.height = imgH;
+      const fCtx = fillCanvas.getContext("2d");
+      const fillImgData = fCtx.createImageData(imgW, imgH);
+      const fData = fillImgData.data;
+
+      const rawEdges = [];
+      const edgeThreshold = 68; // Increase to 85-100 for fewer background lines
+
+      const cx = imgW * 0.5;
+      const cy = imgH * 0.48;
+      const rx = imgW * 0.48;
+      const ry = imgH * 0.48;
+
+      for (let y = 1; y < imgH - 1; y++) {
+        const gradY = y / imgH;
+        // Cyan/Teal top -> Electric Blue bottom
+        const rTint = 65 * (1 - gradY) + 40 * gradY;
+        const gTint = 215 * (1 - gradY) + 135 * gradY;
+        const bTint = 195 * (1 - gradY) + 235 * gradY;
+
+        for (let x = 1; x < imgW - 1; x++) {
+          const i = y * imgW + x;
+
+          // Sobel gradients
+          const gx =
+            -blurred[(y - 1) * imgW + (x - 1)] + blurred[(y - 1) * imgW + (x + 1)] +
+            -2 * blurred[y * imgW + (x - 1)] + 2 * blurred[y * imgW + (x + 1)] +
+            -blurred[(y + 1) * imgW + (x - 1)] + blurred[(y + 1) * imgW + (x + 1)];
+
+          const gy =
+            -blurred[(y - 1) * imgW + (x - 1)] - 2 * blurred[(y - 1) * imgW + x] - blurred[(y - 1) * imgW + (x + 1)] +
+            blurred[(y + 1) * imgW + (x - 1)] + 2 * blurred[(y + 1) * imgW + x] + blurred[(y + 1) * imgW + (x + 1)];
+
+          const mag = Math.sqrt(gx * gx + gy * gy);
+          const isEdge = mag > edgeThreshold;
+
+          // Vignette alpha mask
+          const dx = (x - cx) / rx;
+          const dy = (y - cy) / ry;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const vignette = Math.max(0, Math.min(1, 1.0 - Math.pow(dist, 3.2)));
+
+          if (isEdge && vignette > 0.15) {
+            // Add jitter for organic top-to-bottom drawing order
+            const sortKey = y + (Math.random() - 0.5) * 24;
+            rawEdges.push({ x, y, sortKey });
+          }
+
+          // Stylized duotone shading
+          const norm = blurred[i] / 255.0;
+          const shade = Math.pow(norm, 1.3);
+          const pIdx = i * 4;
+
+          if (isEdge) {
+            // Crisp dark ink outlines inside the colored portrait
+            fData[pIdx] = 10;
+            fData[pIdx + 1] = 18;
+            fData[pIdx + 2] = 28;
+          } else {
+            fData[pIdx] = Math.min(255, rTint * shade);
+            fData[pIdx + 1] = Math.min(255, gTint * shade);
+            fData[pIdx + 2] = Math.min(255, bTint * shade);
+          }
+          fData[pIdx + 3] = Math.floor(vignette * 255);
+        }
+      }
+
+      fCtx.putImageData(fillImgData, 0, 0);
+
+      // Sort edge points top-to-bottom
+      rawEdges.sort((a, b) => a.sortKey - b.sortKey);
+      edgePoints = rawEdges;
+    }
+
+    function resetAnimation() {
+      if (animId) cancelAnimationFrame(animId);
+      sketchCtx.clearRect(0, 0, W, H);
+      drawnCount = 0;
+      startTime = performance.now();
+      requestAnimationFrame(animate);
+    }
+
+    function drawGlowingText(text, yPos) {
+      if (!text) return;
+      ctx.save();
+      ctx.font = 'italic 33px Georgia, "Times New Roman", serif';
+      ctx.textAlign = "center";
+
+      // Soft cyan outer glow
+      ctx.shadowColor = "rgba(75, 195, 235, 0.85)";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#dcebf5";
+      ctx.fillText(text, W / 2, yPos);
+      ctx.restore();
+    }
+
+    function animate(now) {
+      const elapsed = (now - startTime) / 1000.0;
+
+      // Clear background
+      ctx.fillStyle = "#06080f";
+      ctx.fillRect(0, 0, W, H);
+
+      // ------------------------------------------
+      // STAGE 1: Progressive Sketch Reveal
+      // ------------------------------------------
+      const sketchProgress = Math.min(elapsed / SKETCH_DURATION, 1.0);
+      const easedSketch = sketchProgress * sketchProgress * (3 - 2 * sketchProgress);
+      const targetCount = Math.floor(edgePoints.length * easedSketch);
+
+      if (targetCount > drawnCount) {
+        sketchCtx.fillStyle = "rgba(215, 228, 240, 0.85)";
+        for (let i = drawnCount; i < targetCount; i++) {
+          const pt = edgePoints[i];
+          sketchCtx.fillRect(offX + pt.x, offY + pt.y, 1.6, 1.6);
+        }
+        drawnCount = targetCount;
+      }
+
+      ctx.save();
+      if (elapsed > SKETCH_DURATION) {
+        const fade = Math.max(0.22, 1.0 - ((elapsed - SKETCH_DURATION) / FILL_DURATION) * 0.78);
+        ctx.globalAlpha = fade;
+      }
+      ctx.drawImage(sketchCanvas, 0, 0);
+      ctx.restore();
+
+      // ------------------------------------------
+      // STAGE 2: Teal/Blue Neon Scanline Sweep
+      // ------------------------------------------
+      if (elapsed > SKETCH_DURATION && imgH > 0) {
+        const fillElapsed = elapsed - SKETCH_DURATION;
+        const fillProgress = Math.min(fillElapsed / FILL_DURATION, 1.0);
+        const revealH = Math.floor(imgH * fillProgress);
+
+        if (revealH > 0) {
+          ctx.drawImage(
+            fillCanvas,
+            0, 0, imgW, revealH,
+            offX, offY, imgW, revealH
+          );
+
+          // Glowing scanline bar
+          if (fillProgress < 1.0) {
+            const scanY = offY + revealH;
+            const grad = ctx.createLinearGradient(offX, scanY - 8, offX, scanY + 8);
+            grad.addColorStop(0, "rgba(120, 240, 230, 0)");
+            grad.addColorStop(0.5, "rgba(150, 250, 245, 0.75)");
+            grad.addColorStop(1, "rgba(120, 240, 230, 0)");
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(offX, scanY - 8, imgW, 16);
+
+            ctx.fillStyle = "rgba(235, 255, 255, 0.95)";
+            ctx.fillRect(offX, scanY - 1, imgW, 2);
+          }
+        }
+      }
+
+      // ------------------------------------------
+      // STAGE 3: Typewriter Quote Reveal
+      // ------------------------------------------
+      const textStart = SKETCH_DURATION + FILL_DURATION + TEXT_DELAY;
+      if (elapsed > textStart) {
+        const tElapsed = elapsed - textStart;
+        const totalChars = Math.floor(tElapsed / TYPE_SPEED);
+
+        const l1 = LINE_1.slice(0, Math.min(totalChars, LINE_1.length));
+        const rem = Math.max(0, totalChars - LINE_1.length - 6);
+        const l2 = LINE_2.slice(0, Math.min(rem, LINE_2.length));
+
+        drawGlowingText(l1, 75);
+        drawGlowingText(l2, 118);
+      }
+
+      animId = requestAnimationFrame(animate);
+    }
+  </script>
+</body>
+</html>
