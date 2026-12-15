@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>For You</title>
+  <title>Harnoor Kaur</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #050507;
+      background: #040406;
       color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       overflow: hidden;
@@ -19,7 +19,7 @@
     #overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at center, #1a0812 0%, #050507 100%);
+      background: radial-gradient(circle at center, #1b0610 0%, #040406 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -44,35 +44,35 @@
       margin-bottom: 28px;
     }
     #startBtn {
-      background: linear-gradient(135deg, #ff4d88, #c9184a);
+      background: linear-gradient(135deg, #ff3377, #b8144a);
       border: none;
       color: #fff;
-      padding: 14px 34px;
+      padding: 14px 36px;
       border-radius: 999px;
       font-size: 16px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 8px 25px rgba(255, 77, 136, 0.35);
+      box-shadow: 0 8px 25px rgba(255, 51, 119, 0.4);
     }
 
     /* HUD */
     #hud {
       position: fixed;
-      top: 20px;
-      left: 20px;
+      top: 22px;
+      left: 22px;
       z-index: 10;
       pointer-events: none;
     }
-    .label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1.5px; }
-    .count { font-size: 24px; font-weight: bold; margin-bottom: 10px; color: #f5f5f5; font-family: monospace; }
-    .sub { font-size: 13px; color: #888; font-weight: normal; }
+    .label { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 1.6px; }
+    .count { font-size: 24px; font-weight: bold; margin-bottom: 10px; color: #f5f5f5; font-family: 'Courier New', monospace; }
+    .sub { font-size: 13px; color: #777; font-weight: normal; }
 
-    /* Prompt Pill */
+    /* Gesture Status Pill */
     #gestureHint {
       position: fixed;
-      top: 20px;
-      right: 20px;
-      background: rgba(255, 77, 136, 0.14);
+      top: 22px;
+      right: 22px;
+      background: rgba(255, 51, 119, 0.14);
       border: 1px solid rgba(255, 143, 179, 0.3);
       color: #ffb3cc;
       padding: 8px 14px;
@@ -88,12 +88,12 @@
       position: fixed;
       bottom: 18px;
       right: 18px;
-      width: 110px;
-      height: 145px;
+      width: 104px;
+      height: 138px;
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid rgba(255, 143, 179, 0.35);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.7);
       z-index: 15;
       background: #0d0d12;
       display: none;
@@ -102,40 +102,40 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scaleX(-1); /* Mirror front camera */
+      transform: scaleX(-1);
     }
 
     /* Closing Quote */
     #quote {
       position: fixed;
-      bottom: 52px;
+      bottom: 48px;
       width: 100%;
       text-align: center;
       font-family: Georgia, serif;
       font-style: italic;
-      font-size: 19px;
-      color: rgba(255, 225, 235, 0.95);
+      font-size: 20px;
+      color: rgba(255, 225, 236, 0.95);
       opacity: 0;
-      transition: opacity 2s ease;
+      transition: opacity 2.2s ease;
       pointer-events: none;
       padding: 0 24px;
-      text-shadow: 0 2px 12px rgba(255, 77, 136, 0.4);
+      text-shadow: 0 2px 16px rgba(255, 51, 119, 0.5);
     }
   </style>
 </head>
 <body>
 
   <div id="overlay">
-    <h1>A Little Something For You</h1>
-    <p>Allow camera access and make a <b>finger heart 🫰</b> (pinch thumb & index finger) or a <b>two-hand heart 🫶</b> to bloom it.</p>
+    <h1>For Harnoor Kaur</h1>
+    <p>Allow camera access and make a <b>finger heart 🫰</b> or <b>two-hand heart 🫶</b> to bloom your rose.</p>
     <button id="startBtn">Open</button>
   </div>
 
   <div id="hud">
-    <div class="label">sentences</div>
+    <div class="label">whispers</div>
     <div class="count"><span id="sentenceCount">0</span> <span class="sub">/ 22,186</span></div>
-    <div class="label">languages</div>
-    <div class="count"><span id="langCount">0</span> <span class="sub">/ 117</span></div>
+    <div class="label">petals</div>
+    <div class="count"><span id="langCount">0</span> <span class="sub">/ 42</span></div>
   </div>
 
   <div id="gestureHint">Show a heart 🫰 to bloom</div>
@@ -145,7 +145,7 @@
   </div>
 
   <div id="quote">
-    “Love has no language,<br />yet every language knows how to express it.”
+    “In every petal, every heartbeat,<br />it has always been you — Harnoor Kaur.”
   </div>
 
   <!-- Three.js + OrbitControls -->
@@ -155,50 +155,60 @@
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
   <script>
-    // 1. PHRASES (Includes Punjabi, Hindi & global languages)
-    const phrases = [
-      "I love you", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "मैं तुमसे प्यार करता हूँ",
-      "Je t'aime", "Te amo", "Ich liebe dich", "Ti amo", "사랑해",
-      "愛してる", "我爱你", "أحبك", "Eu te amo", "Я тебя люблю",
-      "Seni seviyorum", "Ik hou van jou", "Jag älskar dig", "Σ'αγαπώ",
-      "Kocham Cię", "আমি তোমাকে ভালোবাসি", "Mahal kita", "Anh yêu em",
-      "Nakupenda", "Te iubesc", "Szeretlek", "Jeg elsker deg"
+    // 1. DENSE TYPOGRAPHIC TEXTURE MADE OF "HARNOOR KAUR"
+    const nameVariants = [
+      "Harnoor Kaur",
+      "HARNOOR KAUR",
+      "Harnoor Kaur",
+      "ਹਰਨੂਰ ਕੌਰ",
+      "Harnoor",
+      "Harnoor Kaur"
     ];
 
-    function createTextTexture(bgColor, textColor) {
+    function createNameTexture(bgColor, primaryColor, accentColor, repeatX, repeatY) {
       const canvas = document.createElement('canvas');
       canvas.width = 2048;
       canvas.height = 2048;
       const ctx = canvas.getContext('2d');
+
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = textColor;
-      ctx.font = 'bold 24px sans-serif';
-      let y = 28, i = 0;
+      let y = 26;
+      let row = 0;
       while (y < canvas.height) {
-        let x = -((i * 53) % 140);
+        let x = -((row * 67) % 160);
+        let col = 0;
         while (x < canvas.width) {
-          const word = phrases[i % phrases.length];
-          ctx.fillText(word, x, y);
-          x += ctx.measureText(word).width + 20;
-          i++;
+          const text = nameVariants[(row + col) % nameVariants.length];
+          const isHighlight = (row + col) % 4 === 0;
+          ctx.fillStyle = isHighlight ? accentColor : primaryColor;
+          ctx.font = isHighlight ? 'bold 24px Georgia, serif' : '600 21px sans-serif';
+          ctx.fillText(text, x, y);
+          x += ctx.measureText(text).width + 16;
+          col++;
         }
-        y += 30;
+        y += 28;
+        row++;
       }
+
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 3);
+      tex.repeat.set(repeatX, repeatY);
       return tex;
     }
 
-    // 2. THREE.JS SCENE
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050507, 0.032);
+    const petalTexture = createNameTexture('#240410', '#ff5c93', '#ffc2d6', 2, 2);
+    const stemTexture  = createNameTexture('#041c0f', '#2ee68a', '#9effcc', 2, 6);
+    const leafTexture  = createNameTexture('#062414', '#38f296', '#b8ffdc', 1.5, 1.5);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 4.2, 11.5);
+    // 2. THREE.JS SCENE & CAMERA
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040406, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 4.6, 11.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.domElement.id = 'scene';
@@ -208,78 +218,168 @@
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(0, 1.0, 0);
+    controls.target.set(0, 0.6, 0);
 
     const roseGroup = new THREE.Group();
     scene.add(roseGroup);
 
+    // 3. REALISTIC SCULPTED ROSE PETAL GEOMETRY (Heart-curved silhouette + rolled lip)
+    function createRosePetalGeometry() {
+      const geo = new THREE.PlaneGeometry(2.2, 2.6, 28, 28);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        // Normalize u in [-1, 1], v in [0, 1] (0 = base of petal, 1 = top edge)
+        const u = pos.getX(i) / 1.1;
+        const v = (pos.getY(i) + 1.3) / 2.6;
+
+        // Taper narrow at base, swell wide in upper-middle, slight heart-dip at center top
+        const widthProfile = Math.sin(Math.pow(v, 0.72) * Math.PI) * (0.35 + 0.75 * v);
+        const topDip = v > 0.85 ? (1 - Math.abs(u)) * 0.14 * ((v - 0.85) / 0.15) : 0;
+
+        const x = u * widthProfile * 1.35;
+        const y = v * 2.5 - topDip;
+
+        // Deep bowl cupping + outward curling top rim
+        const cupZ = Math.pow(u, 2) * 0.55 * (1 - 0.35 * v) + Math.sin(v * Math.PI) * 0.38;
+        const rimCurl = v > 0.72 ? -Math.pow((v - 0.72) / 0.28, 2) * 0.42 * (1 - 0.4 * Math.abs(u)) : 0;
+        const z = cupZ + rimCurl;
+
+        pos.setXYZ(i, x, y, z);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const sharedPetalGeo = createRosePetalGeometry();
     const petalMat = new THREE.MeshBasicMaterial({
-      map: createTextTexture('#3d0c1e', '#ff8fb3'),
+      map: petalTexture,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
 
+    // Arrange 42 petals in a Fibonacci phyllotaxis spiral (tight upright bud -> wide open outer bloom)
     const petals = [];
-    const totalLayers = 28;
-    for (let i = 0; i < totalLayers; i++) {
-      const t = i / totalLayers;
-      const geo = new THREE.SphereGeometry(1, 32, 24, 0, Math.PI * (0.65 + t * 0.4), 0, Math.PI * (0.45 + t * 0.35));
-      const pos = geo.attributes.position;
-      for (let v = 0; v < pos.count; v++) {
-        let x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
-        const curl = Math.sin(y * Math.PI) * 0.35 * t;
-        pos.setXYZ(v, x * (0.8 + t * 2.4), y * (1.6 + t * 0.8), z * (0.8 + t * 2.4) + curl);
-      }
-      geo.computeVertexNormals();
+    const totalPetals = 42;
+    const goldenAngle = 2.39996323;
 
-      const mesh = new THREE.Mesh(geo, petalMat);
-      mesh.rotation.y = i * 2.39996;
-      mesh.rotation.x = 0.15 + t * 0.85;
-      mesh.position.y = 1.6 - t * 0.35;
-      mesh.scale.setScalar(0.01);
-      roseGroup.add(mesh);
-      petals.push({ mesh, targetScale: 0.55 + t * 0.65, delay: t * 0.6 });
+    for (let i = 0; i < totalPetals; i++) {
+      const t = i / (totalPetals - 1); // 0 = innermost bud, 1 = outermost petal
+      const pivot = new THREE.Group();
+      const mesh = new THREE.Mesh(sharedPetalGeo, petalMat);
+
+      // Offset petal slightly outward from center axis as layers progress
+      mesh.position.z = 0.08 + t * 0.42;
+      mesh.position.y = -0.15;
+      pivot.add(mesh);
+
+      // Spiral rotation around Y, and progressive outward tilt around X
+      pivot.rotation.y = i * goldenAngle;
+      pivot.rotation.x = 0.08 + Math.pow(t, 0.85) * 1.18;
+      pivot.position.y = 1.95 - t * 0.42;
+
+      const targetScale = 0.34 + Math.pow(t, 0.75) * 0.92;
+      pivot.scale.setScalar(0.001);
+      roseGroup.add(pivot);
+
+      petals.push({
+        pivot,
+        targetScale,
+        targetTiltX: pivot.rotation.x,
+        delay: t * 0.55
+      });
     }
 
-    // Stem
+    // 4. CURVED STEM + SEPAL + 2 ROSE LEAVES
     const stemCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.4, 0),
-      new THREE.Vector3(-0.15, 0, 0.1),
-      new THREE.Vector3(0.1, -1.8, -0.05),
-      new THREE.Vector3(0, -3.6, 0)
+      new THREE.Vector3(0, 1.55, 0),
+      new THREE.Vector3(-0.12, 0.2, 0.08),
+      new THREE.Vector3(0.14, -1.6, -0.06),
+      new THREE.Vector3(-0.04, -3.8, 0.02)
     ]);
-    const stem = new THREE.Mesh(
-      new THREE.TubeGeometry(stemCurve, 32, 0.14, 16, false),
-      new THREE.MeshBasicMaterial({ map: createTextTexture('#072918', '#52ffa8') })
-    );
-    stem.scale.setScalar(0.01);
+    const stemGeo = new THREE.TubeGeometry(stemCurve, 40, 0.11, 16, false);
+    const stemMat = new THREE.MeshBasicMaterial({ map: stemTexture });
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    stem.scale.setScalar(0.001);
     roseGroup.add(stem);
 
-    // Floating Word Particles
-    const particles = [];
-    const sCanvas = document.createElement('canvas');
-    sCanvas.width = 256; sCanvas.height = 64;
-    const sCtx = sCanvas.getContext('2d');
-    sCtx.fillStyle = '#ff9ec2';
-    sCtx.font = 'bold 28px sans-serif';
-    sCtx.textAlign = 'center';
-    sCtx.fillText('I love you', 128, 40);
-    const spriteTex = new THREE.CanvasTexture(sCanvas);
-
-    for (let i = 0; i < 420; i++) {
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex, transparent: true, opacity: 0.75 }));
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 4.5 + Math.random() * 8.5;
-      sprite.position.set(Math.cos(angle) * radius, (Math.random() - 0.3) * 6, Math.sin(angle) * radius);
-      sprite.scale.set(1.4, 0.35, 1);
-      scene.add(sprite);
-      particles.push({ sprite, speed: 0.02 + Math.random() * 0.03 });
+    // Leaf builder
+    function createLeafGeometry() {
+      const geo = new THREE.PlaneGeometry(1.4, 2.2, 16, 20);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const u = pos.getX(i) / 0.7;
+        const v = (pos.getY(i) + 1.1) / 2.2;
+        const width = Math.sin(v * Math.PI) * (1 - 0.35 * v);
+        // Subtle serrated edge ripple
+        const serration = 1 + 0.06 * Math.sin(v * 28);
+        const x = u * width * 0.75 * serration;
+        const y = v * 2.1;
+        const z = Math.pow(u, 2) * 0.18 - Math.pow(v, 1.8) * 0.35;
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
     }
 
-    // 3. HAND SIGNAL DETECTION (Finger Heart OR Two-Hand Heart)
+    const leafGeo = createLeafGeometry();
+    const leafMat = new THREE.MeshBasicMaterial({
+      map: leafTexture,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92
+    });
+
+    const leaf1 = new THREE.Mesh(leafGeo, leafMat);
+    leaf1.position.set(-0.08, -0.35, 0.05);
+    leaf1.rotation.set(0.55, 0.3, 1.05);
+    leaf1.scale.setScalar(0.001);
+    roseGroup.add(leaf1);
+
+    const leaf2 = new THREE.Mesh(leafGeo, leafMat);
+    leaf2.position.set(0.08, -1.25, -0.04);
+    leaf2.rotation.set(-0.45, -0.3, -1.1);
+    leaf2.scale.setScalar(0.001);
+    roseGroup.add(leaf2);
+
+    // 5. FLYING "HARNOOR KAUR" WORD STREAMS CONVERGING INTO THE BLOOM
+    const particles = [];
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = 320;
+    sCanvas.height = 64;
+    const sCtx = sCanvas.getContext('2d');
+    sCtx.fillStyle = '#ff85b3';
+    sCtx.font = 'bold 30px Georgia, serif';
+    sCtx.textAlign = 'center';
+    sCtx.fillText('Harnoor Kaur', 160, 42);
+    const spriteTex = new THREE.CanvasTexture(sCanvas);
+
+    for (let i = 0; i < 460; i++) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: spriteTex,
+          transparent: true,
+          opacity: 0.8,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 5.0 + Math.random() * 9.0;
+      sprite.position.set(
+        Math.cos(angle) * radius,
+        (Math.random() - 0.35) * 7,
+        Math.sin(angle) * radius
+      );
+      sprite.scale.set(1.75, 0.36, 1);
+      scene.add(sprite);
+      particles.push({ sprite, speed: 0.022 + Math.random() * 0.03 });
+    }
+
+    // 6. HAND SIGNAL DETECTION (Finger Heart OR Two-Hand Heart)
     let bloomProgress = 0;
     let isHeartDetected = false;
     let manualHold = false;
@@ -288,30 +388,30 @@
     function detectHeartGesture(landmarksList) {
       if (!landmarksList || landmarksList.length === 0) return false;
 
-      // Check 1: Single-hand Finger Heart (thumb tip #4 & index tip #8 pinched close while middle/ring/pinky stay curled)
+      // Single-hand Finger Heart
       for (const lm of landmarksList) {
         const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
         const handScale = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
         const middleCurled = lm[12].y > lm[10].y;
         const ringCurled = lm[16].y > lm[14].y;
-        if (pinchDist < handScale * 0.35 && middleCurled && ringCurled) {
+        if (pinchDist < handScale * 0.36 && middleCurled && ringCurled) {
           return true;
         }
       }
 
-      // Check 2: Two-hand Heart (both index tips #8 close AND both thumb tips #4 close)
+      // Two-hand Heart
       if (landmarksList.length === 2) {
         const [h1, h2] = landmarksList;
         const indexDist = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
         const thumbDist = Math.hypot(h1[4].x - h2[4].x, h1[4].y - h2[4].y);
-        if (indexDist < 0.12 && thumbDist < 0.12) {
+        if (indexDist < 0.13 && thumbDist < 0.13) {
           return true;
         }
       }
       return false;
     }
 
-    // 4. CAMERA & MEDIAPIPE SETUP
+    // 7. CAMERA & MEDIAPIPE SETUP
     const videoEl = document.getElementById('webcam');
     const camBox = document.getElementById('camBox');
     const overlay = document.getElementById('overlay');
@@ -333,7 +433,7 @@
         });
         hands.setOptions({
           maxNumHands: 2,
-          modelComplexity: 0, // Fast on mobile phones
+          modelComplexity: 0,
           minDetectionConfidence: 0.6,
           minTrackingConfidence: 0.6
         });
@@ -341,7 +441,7 @@
         hands.onResults((results) => {
           isHeartDetected = detectHeartGesture(results.multiHandLandmarks);
           if (bloomProgress >= 1) {
-            hintEl.textContent = "❤️ Bloomed for you";
+            hintEl.textContent = "❤️ Bloomed for Harnoor Kaur";
           } else if (isHeartDetected) {
             hintEl.textContent = "Heart detected! Keep holding 🫰";
           } else {
@@ -357,16 +457,14 @@
         }
         processVideo();
       } catch (err) {
-        // Fallback if camera permission is denied or unavailable
         hintEl.textContent = "Tap & hold screen to bloom ❤️";
       }
     });
 
-    // Touch / Mouse hold fallback
     window.addEventListener('pointerdown', (e) => { if (e.target.id !== 'startBtn') manualHold = true; });
     window.addEventListener('pointerup', () => { manualHold = false; });
 
-    // 5. ANIMATION LOOP
+    // 8. ANIMATION LOOP
     const sentenceEl = document.getElementById('sentenceCount');
     const langEl = document.getElementById('langCount');
     const quoteEl = document.getElementById('quote');
@@ -374,32 +472,37 @@
     function animate() {
       requestAnimationFrame(animate);
 
-      // Advance bloom while heart gesture is held (locks open once 100% bloomed)
       if ((isHeartDetected || manualHold) && bloomProgress < 1) {
-        bloomProgress = Math.min(1, bloomProgress + 0.0055);
+        bloomProgress = Math.min(1, bloomProgress + 0.005);
       }
 
       sentenceEl.textContent = Math.floor(bloomProgress * 22186).toLocaleString();
-      langEl.textContent = Math.floor(Math.min(bloomProgress * 2.5, 1) * 117);
+      langEl.textContent = Math.floor(bloomProgress * totalPetals);
 
+      // Unfurl petals from closed bud into full rose
       petals.forEach(p => {
-        const localP = Math.max(0, Math.min((bloomProgress - p.delay * 0.5) / 0.6, 1));
+        const localP = Math.max(0, Math.min((bloomProgress - p.delay) / 0.45, 1));
         const ease = 1 - Math.pow(1 - localP, 3);
-        p.mesh.scale.setScalar(Math.max(0.01, p.targetScale * ease));
+        p.pivot.scale.setScalar(Math.max(0.001, p.targetScale * ease));
+        // Start slightly tighter upright, then open outward as ease reaches 1
+        p.pivot.rotation.x = p.targetTiltX * (0.45 + 0.55 * ease);
       });
-      stem.scale.setScalar(Math.max(0.01, bloomProgress));
 
+      const stemEase = Math.min(bloomProgress * 1.4, 1);
+      stem.scale.setScalar(Math.max(0.001, stemEase));
+      leaf1.scale.setScalar(Math.max(0.001, Math.max(0, (bloomProgress - 0.25) / 0.5) * 0.9));
+      leaf2.scale.setScalar(Math.max(0.001, Math.max(0, (bloomProgress - 0.4) / 0.5) * 0.85));
+
+      // Stream "Harnoor Kaur" particles inward while heart gesture is active
       particles.forEach(pt => {
         if (bloomProgress < 0.96) {
-          const pull = (isHeartDetected || manualHold) ? pt.speed * 2.2 : pt.speed * 0.15;
           if (isHeartDetected || manualHold) {
-            pt.sprite.position.lerp(new THREE.Vector3(0, 1.4, 0), pull);
-            if (pt.sprite.position.length() < 1.2) {
+            pt.sprite.position.lerp(new THREE.Vector3(0, 1.5, 0), pt.speed * 2.1);
+            if (pt.sprite.position.length() < 1.3) {
               const a = Math.random() * Math.PI * 2;
-              pt.sprite.position.set(Math.cos(a) * 8.5, (Math.random() - 0.2) * 5, Math.sin(a) * 8.5);
+              pt.sprite.position.set(Math.cos(a) * 9.0, (Math.random() - 0.2) * 5.5, Math.sin(a) * 9.0);
             }
           } else {
-            // Gentle idle orbit before heart gesture is shown
             pt.sprite.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.003);
           }
         } else {
